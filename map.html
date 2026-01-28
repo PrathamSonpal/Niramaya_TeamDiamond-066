@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Niramaya - Rajkot Health Map</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        #map { height: 100vh; width: 100%; z-index: 1; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 1; vertical-align: middle; }
+        .search-container { z-index: 1001; position: absolute; top: 1rem; left: 1rem; right: 1rem; }
+        .bottom-drawer { z-index: 1002; position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top-left-radius: 2rem; border-top-right-radius: 2rem; max-height: 50vh; overflow-y: auto; box-shadow: 0 -10px 25px rgba(0,0,0,0.1); }
+        
+        /* Pulse Animation for Markers */
+        .pulse-marker { 
+            background: #1e73be; 
+            border-radius: 50%; 
+            border: 2px solid white; 
+            width: 14px; 
+            height: 14px; 
+            animation: pulse 2s infinite; 
+        }
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 0 0 rgba(30, 115, 190, 0.7); } 
+            70% { box-shadow: 0 0 0 15px rgba(30, 115, 190, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(30, 115, 190, 0); } 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 overflow-hidden">
+
+    <div class="search-container">
+        <div class="flex items-center gap-2 mb-3">
+            <a href="index.html" class="bg-white p-3 rounded-2xl shadow-xl border border-slate-100 flex items-center justify-center hover:bg-slate-50 transition-all active:scale-90">
+                <span class="material-symbols-outlined text-slate-700">arrow_back</span>
+            </a>
+            <div class="relative flex-1">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-blue-600">search</span>
+                <input id="searchInput" oninput="handleSearch()" type="text" placeholder="Search Rajkot hospitals..." 
+                       class="w-full h-14 bg-white border-none rounded-2xl pl-12 pr-4 shadow-xl outline-none font-medium text-sm">
+            </div>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+            <button onclick="filterType('all')" class="bg-[#1e73be] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg flex items-center gap-2 whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm">grid_view</span> All
+            </button>
+            <button onclick="filterType('Hospital')" class="bg-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-2 whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm text-red-500">home_health</span> Govt Hospitals
+            </button>
+            <button onclick="filterType('Doctor')" class="bg-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-2 whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm text-blue-500">medical_services</span> Specialists
+            </button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="bottom-drawer">
+        <div class="sticky top-0 bg-white z-10 p-4 border-b flex justify-between items-center">
+            <div>
+                <h3 class="text-lg font-bold">Medical Directory</h3>
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Rajkot District Health Services</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">expand_more</span>
+        </div>
+        <div id="workerList" class="px-5 space-y-4 py-4 pb-28">
+            </div>
+    </div>
+
+    
+
+    <script>
+        // Real Data
+        const healthData = [
+            { name: "P.D.U. Civil Hospital", type: "Hospital", addr: "Jamnagar Road, Hospital Chowk", lat: 22.3056, lng: 70.7997, contact: "0281-2471118" },
+            { name: "K.T. Children Hospital", type: "Hospital", addr: "Civil Hospital Campus", lat: 22.3058, lng: 70.8005, contact: "0281-2476402" },
+            { name: "N.M. Virani Wockhardt", type: "Doctor", addr: "Kalawad Road", lat: 22.2905, lng: 70.7745, contact: "0281-6694444" },
+            { name: "Dr. Purvi H. Aghera", type: "Doctor", addr: "University Road", lat: 22.2941, lng: 70.7712, contact: "9825192468" },
+            { name: "Mavdi Urban Health Center", type: "Hospital", addr: "Mavdi Village", lat: 22.2684, lng: 70.7852, contact: "0281-2221234" },
+            { name: "G.T. Sheth Eye Hospital", type: "Hospital", addr: "Jamnagar Road", lat: 22.3052, lng: 70.8012, contact: "0281-2447485" },
+            { name: "Sterling Hospital", type: "Doctor", addr: "150 Feet Ring Road", lat: 22.2858, lng: 70.7681, contact: "0281-6691111" }
+        ];
+
+        // Initialize Map
+        let map = L.map('map', { zoomControl: false }).setView([22.3039, 70.8022], 13);
+        
+        // Clean Voyager Map Style
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+
+        function updateUI(data) {
+            markersLayer.clearLayers();
+            const listContainer = document.getElementById('workerList');
+            listContainer.innerHTML = '';
+
+            data.forEach(item => {
+                // Add Map Marker
+                L.marker([item.lat, item.lng], { 
+                    icon: L.divIcon({ className: 'pulse-marker', iconSize: [14, 14] }) 
+                }).bindPopup(`<b>${item.name}</b><br><span style="font-size:10px">${item.addr}</span>`).addTo(markersLayer);
+
+                // Add to List
+                listContainer.innerHTML += `
+                    <div onclick="focusLocation(${item.lat}, ${item.lng})" class="flex items-center gap-4 p-4 rounded-3xl bg-white shadow-sm border border-slate-100 active:bg-slate-50 transition-colors">
+                        <div class="w-12 h-12 rounded-2xl ${item.type === 'Hospital' ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-500'} flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined">${item.type === 'Hospital' ? 'home_health' : 'medical_services'}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-sm truncate">${item.name}</h4>
+                            <p class="text-[9px] text-slate-400 uppercase font-black">${item.type}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${item.addr}</p>
+                        </div>
+                        <a href="tel:${item.contact}" onclick="event.stopPropagation()" class="bg-slate-100 p-2 rounded-full hover:bg-blue-100 hover:text-blue-600 transition-colors">
+                            <span class="material-symbols-outlined text-slate-600">call</span>
+                        </a>
+                    </div>
+                `;
+            });
+
+            if (data.length === 0) {
+                listContainer.innerHTML = '<p class="text-center text-slate-400 py-10 text-sm">No facilities found.</p>';
+            }
+        }
+
+        function focusLocation(lat, lng) {
+            map.flyTo([lat, lng], 16, { animate: true, duration: 1.5 });
+            // Small screen UX: scroll to top of map when clicking list item
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleSearch() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = healthData.filter(h => 
+                h.name.toLowerCase().includes(term) || 
+                h.addr.toLowerCase().includes(term)
+            );
+            updateUI(filtered);
+        }
+
+        function filterType(type) {
+            const filtered = type === 'all' ? healthData : healthData.filter(h => h.type === type);
+            updateUI(filtered);
+            
+            // UI Button Active State logic
+            const buttons = document.querySelectorAll('.search-container button');
+            buttons.forEach(btn => {
+                btn.classList.replace('bg-[#1e73be]', 'bg-white');
+                btn.classList.replace('text-white', 'text-slate-700');
+            });
+            event.currentTarget.classList.replace('bg-white', 'bg-[#1e73be]');
+            event.currentTarget.classList.replace('text-slate-700', 'text-white');
+        }
+
+        // Initial Load
+        updateUI(healthData);
+    </script>
+</body>
+</html>

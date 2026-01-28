@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Niramaya - Rural Health Portal</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1e73be",
+                        "logo-blue": "#1e73be",
+                        "logo-green": "#82bc41",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101822",
+                        "sage": { "50": "#f4f7f4", "100": "#e4ebe4", "200": "#cbd9cb", "500": "#789c78", "700": "#5b7a5b" }
+                    },
+                    fontFamily: { "display": ["Lexend", "Noto Sans", "sans-serif"] },
+                },
+            },
+        }
+    </script>
+    <style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .action-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes pulse-sync { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .syncing-animation { animation: pulse-sync 1.5s infinite; }
+        .lang-active { @apply text-primary border-b-2 border-primary font-semibold; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-[#0d131b] dark:text-slate-50 transition-colors duration-200">
+    <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+        
+        <div id="offline-banner" class="hidden bg-red-600 text-white text-center py-2 text-xs font-bold uppercase tracking-widest sticky top-0 z-[60]">
+            <span data-key="offline_msg">Offline Mode: Records will be saved locally and synced later</span>
+        </div>
+
+        <header class="sticky top-0 z-50 w-full border-b border-[#e7ecf3] dark:border-slate-800 bg-white/95 dark:bg-background-dark/95 backdrop-blur-md">
+            <div class="mx-auto max-w-[1200px] px-6 lg:px-10 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-4">
+                        <div class="relative w-14 h-14 flex items-center justify-center">
+                            <svg class="w-full h-full" viewBox="0 0 100 100">
+                                <rect fill="#1e73be" height="80" width="30" x="35" y="10"></rect>
+                                <rect fill="#1e73be" height="30" width="80" x="10" y="35"></rect>
+                                <rect fill="#82bc41" height="60" width="26" x="42" y="25"></rect>
+                                <rect fill="#82bc41" height="26" width="60" x="25" y="42"></rect>
+                                <path d="M75,25 C90,40 90,65 75,80 C60,95 30,95 15,80 C0,65 0,40 15,25" fill="none" stroke="#82bc41" stroke-linecap="round" stroke-width="6"></path>
+                            </svg>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-2xl font-black tracking-tight text-[#1e73be] leading-none">NIRAMAYA</span>
+                            <span class="text-[10px] font-medium text-gray-500 uppercase tracking-wider mt-1">sarve santu niramaya</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 lg:gap-8">
+                    <div id="sync-status" class="hidden items-center gap-2 text-primary font-bold text-xs uppercase">
+                        <span class="material-symbols-outlined text-sm syncing-animation">sync</span> <span data-key="syncing">Syncing...</span>
+                    </div>
+                    <nav class="hidden md:flex items-center gap-6">
+                        <button onclick="setLanguage('en')" id="btn-en" class="lang-btn lang-active text-sm">English</button>
+                        <button onclick="setLanguage('hi')" id="btn-hi" class="lang-btn text-sm font-medium text-[#4c6c9a]">हिंदी</button>
+                        <button onclick="setLanguage('gu')" id="btn-gu" class="lang-btn text-sm font-medium text-[#4c6c9a]">ગુજરાતી</button>
+                    </nav>
+                    <div class="size-10 rounded-full border-2 border-primary/20 bg-slate-200 flex items-center justify-center">
+                        <span class="material-symbols-outlined">person</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 w-full mx-auto max-w-[1200px] px-6 lg:px-10 py-8">
+            <section class="mb-12">
+                <div class="bg-white dark:bg-slate-900 rounded-xl overflow-hidden shadow-sm border border-[#e7ecf3] dark:border-slate-800">
+                    <div class="flex flex-col lg:flex-row items-center">
+                     <div class="w-full lg:w-1/2 aspect-video bg-sage-100 dark:bg-sage-900 flex items-center justify-center p-8 relative overflow-hidden"
+                            style="background: linear-gradient(135deg, #e4ebe4 0%, #cbd9cb 100%);">
+
+                            <img 
+                            src="https://cdn-icons-png.flaticon.com/512/2966/2966486.png"
+                            alt="Healthcare Illustration"
+                            class="w-48 h-48 object-contain drop-shadow-xl"
+                            />
+
+                        </div>
+                        <div class="w-full lg:w-1/2 p-8 lg:p-12 flex flex-col gap-6">
+                            <div>
+                                <h2 data-key="hero_title" class="text-3xl lg:text-5xl font-black text-[#0d131b] dark:text-white leading-tight mb-4">Niramaya: Offline Care</h2>
+                                <p data-key="hero_desc" class="text-lg text-[#4c6c9a] dark:text-slate-400">Digital tools for ASHA workers that work anywhere, even without an internet connection.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-4">
+                                <a href="symptoms.html" class="bg-primary text-white h-12 px-8 rounded-lg font-bold flex items-center gap-2 hover:shadow-lg transition-all">
+                                    <span data-key="start_diag">Start Diagnosis</span>
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mb-12">
+                <div class="flex items-center justify-between px-2 mb-6">
+                    <h3 class="text-2xl font-bold text-[#0d131b] dark:text-white flex items-center gap-2">
+                        <span data-key="actions_title">Primary Health Actions</span>
+                    </h3>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <a href="symptoms.html" class="action-card group flex flex-col bg-white dark:bg-slate-900 rounded-xl border-2 border-transparent hover:border-primary/30 shadow-sm p-6 hover:shadow-md active:scale-95">
+                        <div class="size-16 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-primary flex items-center justify-center mb-4"><span class="material-symbols-outlined text-4xl">stethoscope</span></div>
+                        <h4 data-key="card_symp_title" class="text-xl font-bold mb-1">Check Symptoms</h4>
+                        <p data-key="card_symp_sub" class="text-slate-500 text-sm font-medium mb-3">Common Symptoms</p>
+                       
+                    </a>
+
+                    <a href="pulsechecker.html" class="action-card group flex flex-col bg-white dark:bg-slate-900 rounded-xl border-2 border-transparent hover:border-red-500/30 shadow-sm p-6 hover:shadow-md active:scale-95">
+                        <div class="size-16 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 flex items-center justify-center mb-4"><span class="material-symbols-outlined text-4xl">ecg_heart</span></div>
+                        <h4 data-key="card_pulse_title" class="text-xl font-bold mb-1">Pulse Checker</h4>
+                        <p data-key="card_pulse_sub" class="text-slate-500 text-sm font-medium mb-3">Heart Rate Check</p>
+                       
+                    </a>
+
+                    <a href="skinchecker.html" class="action-card group flex flex-col bg-white dark:bg-slate-900 rounded-xl border-2 border-transparent hover:border-sage-500/30 shadow-sm p-6 hover:shadow-md active:scale-95">
+                        <div class="size-16 rounded-xl bg-sage-50 dark:bg-sage-900/30 text-sage-700 flex items-center justify-center mb-4"><span class="material-symbols-outlined text-4xl">dermatology</span></div>
+                        <h4 data-key="card_skin_title" class="text-xl font-bold mb-1">Skin Checker</h4>
+                        <p data-key="card_skin_sub" class="text-slate-500 text-sm font-medium mb-3">Skin Examination</p>
+                       
+                    </a>
+
+                    <a href="patient.html" class="action-card group flex flex-col bg-white dark:bg-slate-900 rounded-xl border-2 border-transparent hover:border-purple-500/30 shadow-sm p-6 hover:shadow-md active:scale-95">
+                        <div class="size-16 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-700 flex items-center justify-center mb-4"><span class="material-symbols-outlined text-4xl">folder_shared</span></div>
+                        <h4 data-key="card_rec_title" class="text-xl font-bold mb-1">Patient Records</h4>
+                        <p data-key="card_rec_sub" class="text-slate-500 text-sm font-medium mb-3">Medical History</p>
+                       
+                    </a>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+                <div class="p-6 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-red-600 text-3xl">emergency</span>
+                        <div>
+                            <h5 data-key="emer_title" class="font-bold text-red-900 dark:text-red-400">Emergency</h5>
+                            <p class="text-[11px] text-red-700">Call 108 Support</p>
+                        </div>
+                    </div>
+                    <a href="tel:108" onclick="return confirmEmergency();" class="bg-red-600 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-md hover:bg-red-700 transition-colors">
+                        <span data-key="call_now">Call Now</span>
+                    </a>
+                </div>
+
+                <div class="p-6 rounded-xl bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-orange-600 text-3xl">map</span>
+                        <div>
+                            <h5 data-key="map_title" class="font-bold text-orange-900 dark:text-orange-400">Map</h5>
+                            <p class="text-[11px] text-orange-700">Health Surveillance</p>
+                        </div>
+                    </div>
+                    <a href="map.html" class="bg-orange-600 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-md hover:bg-orange-700 transition-colors text-center">
+                        <span data-key="view_map">View Map</span>
+                    </a>
+                </div>
+
+                <div class="p-6 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">menu_book</span>
+                        <div>
+                            <h5 data-key="guide_title" class="font-bold text-primary dark:text-blue-400">ASHA Guide</h5>
+                            <p class="text-[11px] text-slate-600">Field Protocols</p>
+                        </div>
+                    </div>
+                    <button id="download-guide" class="bg-primary text-white px-4 py-2 rounded-lg font-bold text-xs shadow-md hover:bg-primary/90 transition-colors flex items-center gap-1">
+                        <span data-key="read_guide">Read</span> <span class="material-symbols-outlined text-sm">download</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="mb-12">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6 bg-white dark:bg-slate-900 border border-[#cfd9e7] dark:border-slate-800 p-6 rounded-xl shadow-sm">
+                    <div class="flex items-center gap-5">
+                        <div id="status-dot" class="size-4 rounded-full bg-green-500"></div>
+                        <div>
+                            <h4 id="status-text" class="text-lg font-bold" data-key="stat_op">Systems Operational</h4>
+                            <p id="status-desc" class="text-slate-500" data-key="stat_desc">Internet connection detected. Data is syncing.</p>
+                        </div>
+                    </div>
+                    <button onclick="manualSync()" class="text-primary font-bold text-sm border border-primary/20 px-4 py-2 rounded-lg hover:bg-primary/5 transition-colors" data-key="force_sync">Force Data Sync</button>
+                </div>
+            </section>
+        </main>
+
+       
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                offline_msg: "Offline Mode: Records will be saved locally and synced later",
+                syncing: "Syncing...",
+                hero_title: "Niramaya: Offline Care",
+                hero_desc: "Digital tools for ASHA workers that work anywhere, even without an internet connection.",
+                start_diag: "Start Diagnosis",
+                actions_title: "Primary Health Actions",
+                card_symp_title: "Check Symptoms",
+                card_symp_sub: "Common Symptoms",
+                card_symp_desc: "Assess patient symptoms with AI guidance.",
+                card_pulse_title: "Pulse Checker",
+                card_pulse_sub: "Heart Rate Check",
+                card_pulse_desc: "Measure heart rate using your camera.",
+                card_skin_title: "Skin Checker",
+                card_skin_sub: "Skin Examination",
+                card_skin_desc: "Identify common skin conditions.",
+                map_title: "Map",
+                view_map: "View Map",
+                card_rec_title: "Patient Records",
+                card_rec_sub: "Medical History",
+                stat_op: "Systems Operational",
+                stat_desc: "Internet connection detected. Data is syncing.",
+                force_sync: "Force Data Sync",
+                footer_text: "© 2024 Niramaya Rural Health Initiative. Optimized for Offline Use.",
+                emer_title: "Emergency",
+                call_now: "Call Now",
+                guide_title: "ASHA Guide",
+                read_guide: "Read"
+            },
+            hi: {
+                offline_msg: "ऑफलाइन मोड: रिकॉर्ड स्थानीय रूप से सहेजे जाएंगे और बाद में सिंक होंगे",
+                syncing: "सिंक हो रहा है...",
+                hero_title: "निरामय: ऑफलाइन देखभाल",
+                hero_desc: "आशा कार्यकर्ताओं के लिए डिजिटल उपकरण जो इंटरनेट के बिना भी कहीं भी काम करते हैं।",
+                start_diag: "जांच शुरू करें",
+                actions_title: "मुख्य स्वास्थ्य कार्य",
+                card_symp_title: "लक्षणों की जांच",
+                card_symp_sub: "सामान्य लक्षण",
+                card_symp_desc: "AI मार्गदर्शन के साथ रोगी के लक्षणों का आकलन करें।",
+                card_pulse_title: "पल्स चेकर",
+                card_pulse_sub: "हृदय गति की जांच",
+                card_pulse_desc: "अपने कैमरे का उपयोग करके हृदय गति मापें।",
+                card_skin_title: "स्किन चेकर",
+                card_skin_sub: "त्वचा की जांच",
+                card_skin_desc: "सामान्य त्वचा स्थितियों की पहचान करें।",
+                map_title: "नक्शा",
+                view_map: "नक्शा देखें",
+                card_rec_title: "रोगी रिकॉर्ड",
+                card_rec_sub: "चिकित्सा इतिहास",
+                stat_op: "प्रणाली सक्रिय है",
+                stat_desc: "इंटरनेट कनेक्शन मिल गया है। डेटा सिंक हो रहा है।",
+                force_sync: "डेटा सिंक करें",
+                footer_text: "© 2024 निरामय ग्रामीण स्वास्थ्य पहल। ऑफलाइन उपयोग के लिए अनुकूलित।",
+                emer_title: "आपातकालीन",
+                call_now: "कॉल करें",
+                guide_title: "आशा गाइड",
+                read_guide: "पढ़ें"
+            },
+            gu: {
+                offline_msg: "ઓફલાઇન મોડ: રેકોર્ડ્સ સ્થાનિક રીતે સાચવવામાં આવશે અને પછીથી સિંક થશે",
+                syncing: "સિંક થઈ રહ્યું છે...",
+                hero_title: "નિરામય: ઓફલાઇન સંભાળ",
+                hero_desc: "આશા કાર્યકરો માટે ડિજિટલ સાધનો જે ઇન્ટરનેટ વગર પણ ગમે ત્યાં કામ કરે છે.",
+                start_diag: "તપાસ શરૂ કરો",
+                actions_title: "પ્રાથમિક આરોગ્ય કાર્યો",
+                card_symp_title: "લક્ષણોની તપાસ",
+                card_symp_sub: "સામાન્ય લક્ષણો",
+                card_symp_desc: "AI માર્ગદર્શન સાથે દર્દીના લક્ષણોનું મૂલ્યાંકન કરો.",
+                card_pulse_title: "પલ્સ ચેકર",
+                card_pulse_sub: "હૃદયના ધબકારાની તપાસ",
+                card_pulse_desc: "તમારા કેમેરાનો ઉપયોગ કરીને હૃદયના ધબકારા માપો.",
+                card_skin_title: "સ્કીન ચેકર",
+                card_skin_sub: "ત્વચાની તપાસ",
+                card_skin_desc: "સામાન્ય ત્વચાની સ્થિતિ ઓળખો.",
+                map_title: "નકશો",
+                view_map: "નકશો જુઓ",
+                card_rec_title: "દર્દીના રેકોર્ડ્સ",
+                card_rec_sub: "તબીબી ઇતિહાસ",
+                stat_op: "સિસ્ટમ કાર્યરત છે",
+                stat_desc: "ઇન્ટરનેટ કનેક્શન મળી આવ્યું છે. ડેટા સિંક થઈ રહ્યો છે.",
+                force_sync: "ડેટા સિંક કરો",
+                footer_text: "© 2024 નિરામય ગ્રામીણ આરોગ્ય પહેલ. ઓફલાઇન ઉપયોગ માટે શ્રેષ્ઠ.",
+                emer_title: "ઇમરજન્સી",
+                call_now: "કૉલ કરો",
+                guide_title: "આશા ગાઈડ",
+                read_guide: "વાંચો"
+            }
+        };
+
+        function setLanguage(lang) {
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if (translations[lang][key]) {
+                    el.innerText = translations[lang][key];
+                }
+            });
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('lang-active', 'text-primary', 'font-semibold', 'border-b-2', 'border-primary');
+                btn.classList.add('text-[#4c6c9a]', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`btn-${lang}`);
+            if(activeBtn) {
+                activeBtn.classList.add('lang-active', 'text-primary', 'font-semibold', 'border-b-2', 'border-primary');
+                activeBtn.classList.remove('text-[#4c6c9a]', 'font-medium');
+            }
+            localStorage.setItem('niramaya_lang', lang);
+        }
+
+        const savedLang = localStorage.getItem('niramaya_lang') || 'en';
+        window.addEventListener('DOMContentLoaded', () => setLanguage(savedLang));
+
+        function confirmEmergency() {
+            const currentLang = localStorage.getItem('niramaya_lang') || 'en';
+            const msg = {
+                en: "Do you want to call 108 Emergency Services?",
+                hi: "क्या आप 108 आपातकालीन सेवाओं को कॉल करना चाहते हैं?",
+                gu: "શું તમે 108 ઇમરજન્સી સેવાઓને કૉલ કરવા માંગો છો?"
+            };
+            return confirm(msg[currentLang]);
+        }
+
+        document.getElementById('download-guide').addEventListener('click', function() {
+            const manualContent = `NIRAMAYA FIELD GUIDE\n\n1. EMERGENCY: Call 108 immediately for severe trauma.\n2. OFFLINE: Records save locally.\n3. SYNC: Toggle to Green to upload field data.`;
+            const blob = new Blob([manualContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Niramaya_Quick_Guide.txt';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        });
+
+        let db;
+        const request = indexedDB.open("NiramayaOffline", 1);
+        request.onupgradeneeded = e => {
+            db = e.target.result;
+            db.createObjectStore("records", { keyPath: "id", autoIncrement: true });
+        };
+        request.onsuccess = e => {
+            db = e.target.result;
+            updateRecordStats();
+        };
+
+        function updateStatus() {
+            const banner = document.getElementById('offline-banner');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            const desc = document.getElementById('status-desc');
+            const currentLang = localStorage.getItem('niramaya_lang') || 'en';
+
+            if (navigator.onLine) {
+                banner.classList.add('hidden');
+                dot.className = "size-4 rounded-full bg-green-500";
+                text.innerText = translations[currentLang].stat_op;
+                desc.innerText = translations[currentLang].stat_desc;
+            } else {
+                banner.classList.remove('hidden');
+                dot.className = "size-4 rounded-full bg-orange-500";
+                text.innerText = currentLang === 'en' ? "Offline Mode" : (currentLang === 'hi' ? "ऑफलाइन मोड" : "ઓફલાઇન મોડ");
+                desc.innerText = translations[currentLang].offline_msg;
+            }
+        }
+
+        function updateRecordStats() {
+            if (!db) return;
+            const tx = db.transaction("records", "readonly");
+            const countReq = tx.objectStore("records").count();
+            countReq.onsuccess = () => {
+                const countText = localStorage.getItem('niramaya_lang') === 'gu' ? 'રેકોર્ડ સચવાયેલ' : 'records saved';
+                document.getElementById('local-count').innerText = `${countReq.result} ${countText}`;
+            };
+        }
+
+        window.addEventListener('online', updateStatus);
+        window.addEventListener('offline', updateStatus);
+    </script>
+</body>
+</html>

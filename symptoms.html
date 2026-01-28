@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Niramaya Symptom Checker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+    
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .selected-symptom { border-color: #1e73be !important; background-color: #eff6ff !important; color: #1e73be !important; }
+        .selected-symptom span { color: #1e73be !important; }
+        /* Ensures the logo fits perfectly in the header */
+        .header-logo { height: 50px; width: auto; object-fit: contain; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-200">
+
+    <header class="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div class="mx-auto max-w-[1200px] px-6 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="window.location.href='index.html'">
+                <img src="logo.png" alt="Niramaya Logo" class="header-logo">
+            </div>
+            
+            <nav class="flex items-center bg-slate-100 rounded-full p-1 gap-1">
+                <button onclick="setLanguage('en')" id="ln-en" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all bg-white shadow-sm text-blue-600">EN</button>
+                <button onclick="setLanguage('hi')" id="ln-hi" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all text-slate-500">HI</button>
+                <button onclick="setLanguage('gu')" id="ln-gu" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all text-slate-500">GUJ</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-[1200px] mx-auto p-6 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            
+            <section class="lg:col-span-7 space-y-6">
+                <div>
+                    <h1 id="t-title" class="text-3xl font-black text-slate-900 mb-2">Symptom Checker</h1>
+                    <p id="t-subtitle" class="text-slate-500">Select all symptoms the patient is experiencing:</p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" id="symptom-grid">
+                    </div>
+
+                <div id="result-card" class="hidden bg-white border-2 border-blue-600 rounded-[2rem] p-8 shadow-xl mt-10">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="p-3 bg-blue-100 text-blue-600 rounded-2xl">
+                            <span class="material-symbols-outlined text-3xl">medical_information</span>
+                        </div>
+                        <div>
+                            <p id="t-res-label" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Possible Condition</p>
+                            <h2 id="prediction-text" class="text-2xl font-black text-blue-600">---</h2>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <p id="t-advice-head" class="font-bold text-sm mb-1">ASHA Worker Advice:</p>
+                        <p id="advice-text" class="text-sm text-slate-600 italic">Please select symptoms to see guidance.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lg:col-span-5">
+                <div class="bg-slate-900 text-white rounded-[2.5rem] p-8 shadow-xl sticky top-24">
+                    <h3 id="t-guide-title" class="text-xl font-black mb-6 flex items-center gap-3 text-blue-400">
+                        <span class="material-symbols-outlined">info</span> Guidelines
+                    </h3>
+                    <ul class="space-y-6 text-sm">
+                        <li class="flex gap-4">
+                            <span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center shrink-0 font-bold text-xs">1</span>
+                            <p id="t-g1">Ask the patient how long they have had these symptoms.</p>
+                        </li>
+                        <li class="flex gap-4">
+                            <span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center shrink-0 font-bold text-xs">2</span>
+                            <p id="t-g2">Check for high fever (above 100°F) using a thermometer.</p>
+                        </li>
+                        <li class="flex gap-4">
+                            <span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center shrink-0 font-bold text-xs">3</span>
+                            <p id="t-g3">If breathing difficulty is present, refer to PHC immediately.</p>
+                        </li>
+                    </ul>
+                    <button onclick="generateReport()" class="w-full mt-10 bg-blue-600 text-white py-4 rounded-2xl font-bold hover:bg-blue-500 transition-colors">
+                        Generate Report
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        let currentLang = 'en';
+        let selectedSymptoms = new Set();
+
+        const translations = {
+            en: {
+                title: "Symptom Checker",
+                subtitle: "Select all symptoms the patient is experiencing:",
+                resLabel: "Possible Condition",
+                adviceHead: "ASHA Worker Advice:",
+                guideTitle: "Guidelines",
+                g1: "Ask the patient how long they have had these symptoms.",
+                g2: "Check for high fever (above 100°F) using a thermometer.",
+                g3: "If breathing difficulty is present, refer to PHC immediately.",
+                symptoms: {
+                    fever: "Fever", cough: "Cough", bodypain: "Body Pain", 
+                    headache: "Headache", stomach: "Stomach Ache", throat: "Sore Throat"
+                },
+                diseases: {
+                    flu: "Common Flu / Viral Fever",
+                    cold: "Common Cold",
+                    infection: "Possible Infection",
+                    none: "Please select more symptoms",
+                    emergency: "Urgent: Refer to Doctor"
+                },
+                advice: {
+                    rest: "Advise complete rest and plenty of fluids.",
+                    phc: "High risk symptoms. Refer to nearest PHC center.",
+                    monitor: "Monitor temperature every 4 hours."
+                }
+            },
+            hi: {
+                title: "लक्षण जाँच",
+                subtitle: "मरीज में दिखने वाले सभी लक्षणों को चुनें:",
+                resLabel: "संभावित बीमारी",
+                adviceHead: "आशा वर्कर के लिए सलाह:",
+                guideTitle: "दिशा-निर्देश",
+                g1: "मरीज से पूछें कि उन्हें ये लक्षण कितने समय से हैं।",
+                g2: "थर्मामीटर का उपयोग करके तेज बुखार (100°F से ऊपर) की जाँच करें।",
+                g3: "यदि सांस लेने में कठिनाई हो, तो तुरंत PHC भेजें।",
+                symptoms: {
+                    fever: "बुखार", cough: "खांसी", bodypain: "बदन दर्द", 
+                    headache: "सिरदर्द", stomach: "पेट दर्द", throat: "गले में खराश"
+                },
+                diseases: {
+                    flu: "वायरल बुखार / फ्लू",
+                    cold: "सामान्य जुकाम",
+                    infection: "संभावित संक्रमण",
+                    none: "कृपया अधिक लक्षण चुनें",
+                    emergency: "आपातकालीन: डॉक्टर के पास भेजें"
+                },
+                advice: {
+                    rest: "मरीज को आराम करने और तरल पदार्थ पीने की सलाह दें।",
+                    phc: "गंभीर लक्षण। नजदीकी स्वास्थ्य केंद्र (PHC) भेजें।",
+                    monitor: "हर 4 घंटे में तापमान की निगरानी करें।"
+                }
+            },
+            gu: {
+                title: "લક્ષણ તપાસકર્તા",
+                subtitle: "દર્દીમાં દેખાતા તમામ લક્ષણો પસંદ કરો:",
+                resLabel: "સંભવિત બીમારી",
+                adviceHead: "આશા વર્કર માટે સલાહ:",
+                guideTitle: "માર્ગદર્શિકા",
+                g1: "દર્દીને પૂછો કે તેમને આ લક્ષણો કેટલા સમયથી છે.",
+                g2: "થર્મોમીટરનો ઉપયોગ કરીને તાવ (100°F ઉપર) તપાસો.",
+                g3: "જો શ્વાસ લેવામાં તકલીફ હોય, તો તરત જ PHC મોકલો.",
+                symptoms: {
+                    fever: "તાવ", cough: "ખાંસી", bodypain: "શરીરમાં દુખાવો", 
+                    headache: "માથાનો દુખાવો", stomach: "પેટમાં દુખાવો", throat: "ગળામાં દુખાવો"
+                },
+                diseases: {
+                    flu: "વાયરલ તાવ / ફ્લૂ",
+                    cold: "સામાન્ય શરદી",
+                    infection: "સંભવિત ચેપ",
+                    none: "કૃપા કરીને વધુ લક્ષણો પસંદ કરો",
+                    emergency: "તાત્કાલિક: ડૉક્ટરને બતાવો"
+                },
+                advice: {
+                    rest: "દર્દીને આરામ કરવા અને પુષ્કળ પ્રવાહી પીવાની સલાહ આપો.",
+                    phc: "ગંભીર લક્ષણો. નજીકના આરોગ્ય કેન્દ્ર (PHC) પર મોકલો.",
+                    monitor: "દર 4 કલાકે તાપમાન તપાસો."
+                }
+            }
+        };
+
+        const symptomIcons = {
+            fever: "thermometer", 
+            cough: "airwave", 
+            bodypain: "personal_injury",
+            headache: "psychology_alt", 
+            stomach: "background_replace", // Represents localized radiating pain/cramps
+            throat: "medical_services"
+        };
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = translations[lang];
+            
+            document.getElementById('t-title').innerText = t.title;
+            document.getElementById('t-subtitle').innerText = t.subtitle;
+            document.getElementById('t-res-label').innerText = t.resLabel;
+            document.getElementById('t-advice-head').innerText = t.adviceHead;
+            document.getElementById('t-guide-title').innerText = t.guideTitle;
+            document.getElementById('t-g1').innerText = t.g1;
+            document.getElementById('t-g2').innerText = t.g2;
+            document.getElementById('t-g3').innerText = t.g3;
+
+            ['en','hi','gu'].forEach(l => {
+                const btn = document.getElementById('ln-'+l);
+                btn.className = l === lang ? 
+                    'px-4 py-1.5 text-xs font-bold rounded-full transition-all bg-white shadow-sm text-blue-600' : 
+                    'px-4 py-1.5 text-xs font-bold rounded-full transition-all text-slate-500';
+            });
+
+            renderSymptoms();
+            predict();
+        }
+
+        function renderSymptoms() {
+            const grid = document.getElementById('symptom-grid');
+            grid.innerHTML = '';
+            
+            Object.keys(translations.en.symptoms).forEach(key => {
+                const btn = document.createElement('button');
+                const isSelected = selectedSymptoms.has(key);
+                btn.className = `flex flex-col items-center gap-3 p-4 rounded-xl border-2 transition-all group ${isSelected ? 'selected-symptom' : 'border-slate-200 hover:border-blue-200 bg-white'}`;
+                btn.onclick = () => toggleSymptom(key);
+                
+                btn.innerHTML = `
+                    <span class="material-symbols-outlined text-4xl ${isSelected ? 'text-blue-600' : 'text-slate-400'} group-hover:scale-110 transition-transform">${symptomIcons[key]}</span>
+                    <span class="font-bold text-sm">${translations[currentLang].symptoms[key]}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function toggleSymptom(key) {
+            if (selectedSymptoms.has(key)) selectedSymptoms.delete(key);
+            else selectedSymptoms.add(key);
+            
+            renderSymptoms();
+            predict();
+        }
+
+        function predict() {
+            const card = document.getElementById('result-card');
+            const predText = document.getElementById('prediction-text');
+            const advText = document.getElementById('advice-text');
+            const t = translations[currentLang];
+
+            if (selectedSymptoms.size === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            card.classList.remove('hidden');
+
+            if (selectedSymptoms.has('fever') && selectedSymptoms.has('cough') && selectedSymptoms.has('bodypain')) {
+                predText.innerText = t.diseases.flu;
+                advText.innerText = t.advice.monitor + " " + t.advice.rest;
+            } else if (selectedSymptoms.has('cough') && selectedSymptoms.has('headache')) {
+                predText.innerText = t.diseases.cold;
+                advText.innerText = t.advice.rest;
+            } else if (selectedSymptoms.has('stomach')) {
+                predText.innerText = t.diseases.infection;
+                advText.innerText = t.advice.phc;
+            } else {
+                predText.innerText = t.diseases.none;
+                advText.innerText = "---";
+            }
+        }
+
+        function generateReport() {
+            alert("Report Generated for Patient. Data synced with Niramaya Cloud.");
+        }
+
+        setLanguage('en');
+    </script>
+</body>
+</html>

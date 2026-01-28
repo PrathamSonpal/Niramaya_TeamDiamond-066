@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>ASHA Worker Portal | Niramaya</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1a75bb",
+                        "niramaya-blue": "#1a75bb",
+                        "niramaya-green": "#8bc53f",
+                        "niramaya-green-dark": "#79ab37",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: { "display": ["Lexend"] }
+                },
+            },
+        }
+    </script>
+    <style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .tab-active { @apply border-niramaya-blue text-niramaya-blue; }
+        .hidden-section { display: none; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-[#0f172a] dark:text-slate-50 transition-colors duration-200">
+    <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+        
+        <header class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-6 lg:px-20 py-3 bg-white dark:bg-slate-900 shadow-sm">
+            <div class="flex items-center cursor-pointer" onclick="window.location.href='index.html'">
+                <div class="h-12 w-auto">
+                    <svg class="h-full w-auto" viewBox="0 0 320 80">
+                        <g transform="translate(0, 10)">
+                            <rect fill="#1a75bb" height="20" width="20" x="22" y="18"></rect>
+                            <rect fill="#1a75bb" height="20" width="20" x="0" y="18"></rect>
+                            <rect fill="#1a75bb" height="20" width="20" x="22" y="0"></rect>
+                            <rect fill="#1a75bb" height="20" width="20" x="22" y="36"></rect>
+                            <path d="M54 54 C 28 54, 18 36, 18 18 L 38 18 L 38 38 L 54 38 Z" fill="#8bc53f"></path>
+                        </g>
+                        <text fill="#1a75bb" font-family="Lexend" font-size="34" font-weight="700" x="75" y="42">NIRAMAYA</text>
+                    </svg>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-sm font-bold py-2 pl-3 pr-8 focus:ring-2 focus:ring-niramaya-blue cursor-pointer">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="gu">ગુજરાતી (Gujarati)</option>
+                </select>
+            </div>
+        </header>
+
+        <main class="flex flex-1 items-center justify-center p-6 bg-slate-50/50 dark:bg-background-dark/50">
+            <div class="w-full max-w-[480px] bg-white dark:bg-slate-900 p-8 lg:p-10 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800">
+                
+                <div class="text-center mb-8">
+                    <div class="flex justify-center mb-4">
+                        <div class="p-4 bg-blue-50 dark:bg-slate-800 rounded-full">
+                            <span class="material-symbols-outlined text-4xl text-niramaya-blue" style="font-variation-settings: 'FILL' 1;">health_and_safety</span>
+                        </div>
+                    </div>
+                    <h1 id="title" class="text-2xl font-bold">ASHA Worker Portal</h1>
+                    <p id="subtitle" class="text-slate-500 text-sm mt-2">Login to manage community health records.</p>
+                </div>
+
+                <form id="loginForm" onsubmit="handleAuth(event)" class="space-y-5">
+                    <div class="space-y-2" id="nameField" style="display: none;">
+                        <label class="text-sm font-bold" data-key="fullName">Full Name</label>
+                        <input class="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 h-12 px-4" placeholder="Enter name" type="text" id="regName"/>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold" data-key="mobileLabel">Mobile Number</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-niramaya-blue font-bold">+91</span>
+                            <input required class="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 h-12 pl-16 pr-4" placeholder="10-digit number" type="tel" id="mobile"/>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label class="text-sm font-bold" data-key="passLabel">Password</label>
+                            <a class="text-niramaya-blue text-xs font-bold" href="#" data-key="forgot">Forgot?</a>
+                        </div>
+                        <div class="relative">
+                            <input required class="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 h-12 px-4" placeholder="••••••••" type="password" id="password"/>
+                            <button type="button" onclick="togglePass()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                                <span class="material-symbols-outlined" id="passIcon">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="mainBtn" class="w-full h-12 bg-niramaya-green hover:bg-niramaya-green-dark text-white rounded-xl font-bold shadow-lg transition-all active:scale-95">
+                        Login to Portal
+                    </button>
+                </form>
+
+                <div class="flex items-center my-8">
+                    <div class="flex-1 border-t border-slate-100 dark:border-slate-800"></div>
+                    <span class="px-3 text-slate-400 text-xs font-bold uppercase tracking-widest">or</span>
+                    <div class="flex-1 border-t border-slate-100 dark:border-slate-800"></div>
+                </div>
+
+                <div class="text-center">
+                    <p id="switchText" class="text-slate-500 text-sm mb-4">New ASHA worker in the community?</p>
+                    <button onclick="toggleAuthMode()" id="switchBtn" class="w-full h-12 border-2 border-niramaya-blue text-niramaya-blue rounded-xl font-bold hover:bg-blue-50 transition-all">
+                        Register New Account
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let isLogin = true;
+
+        const translations = {
+            en: {
+                title: "ASHA Worker Portal",
+                subtitle: "Login to manage community health records.",
+                mobileLabel: "Mobile Number",
+                passLabel: "Password",
+                fullName: "Full Name",
+                forgot: "Forgot Password?",
+                loginBtn: "Login to Portal",
+                regBtn: "Create Account",
+                switchLogin: "Already have an account?",
+                switchReg: "New ASHA worker in the community?",
+                btnTextLogin: "Login here",
+                btnTextReg: "Register New Account"
+            },
+            hi: {
+                title: "आशा कार्यकर्ता पोर्टल",
+                subtitle: "सामुदायिक स्वास्थ्य रिकॉर्ड प्रबंधિત करने के लिए लॉगिन करें।",
+                mobileLabel: "मोबाइल नंबर",
+                passLabel: "पासवर्ड",
+                fullName: "पूरा नाम",
+                forgot: "पासवर्ड भूल गए?",
+                loginBtn: "पोर्टल पर लॉगिन करें",
+                regBtn: "खाता बनाएं",
+                switchLogin: "पहले से ही एक खाता है?",
+                switchReg: "समुदाय में नई आशा कार्यकर्ता?",
+                btnTextLogin: "यहाँ लॉगिन करें",
+                btnTextReg: "नया खाता पंजीकृत करें"
+            },
+            gu: {
+                title: "આશા કાર્યકર પોર્ટલ",
+                subtitle: "સમુદાયના આરોગ્ય રેકોર્ડ્સ મેનેજ કરવા માટે લોગિન કરો.",
+                mobileLabel: "મોબાઇલ નંબર",
+                passLabel: "પાસવર્ડ",
+                fullName: "પૂરું નામ",
+                forgot: "પાસવર્ડ ભૂલી ગયા છો?",
+                loginBtn: "પોર્ટલ પર લોગિન કરો",
+                regBtn: "ખાતું બનાવો",
+                switchLogin: "પહેલેથી જ ખાતું છે?",
+                switchReg: "સમુદાયમાં નવા આશા કાર્યકર?",
+                btnTextLogin: "અહીં લોગિન કરો",
+                btnTextReg: "નવું ખાતું નોંધણી કરો"
+            }
+        };
+
+        function changeLanguage(lang) {
+            const t = translations[lang];
+            document.getElementById('title').innerText = isLogin ? t.title : t.regBtn;
+            document.getElementById('subtitle').innerText = t.subtitle;
+            document.getElementById('mainBtn').innerText = isLogin ? t.loginBtn : t.regBtn;
+            document.getElementById('switchText').innerText = isLogin ? t.switchReg : t.switchLogin;
+            document.getElementById('switchBtn').innerText = isLogin ? t.btnTextReg : t.btnTextLogin;
+            
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if(t[key]) el.innerText = t[key];
+            });
+            localStorage.setItem('niramaya_lang', lang);
+        }
+
+        function toggleAuthMode() {
+            isLogin = !isLogin;
+            document.getElementById('nameField').style.display = isLogin ? 'none' : 'block';
+            changeLanguage(document.getElementById('langSelect').value);
+        }
+
+        function togglePass() {
+            const passInput = document.getElementById('password');
+            const passIcon = document.getElementById('passIcon');
+            if (passInput.type === "password") {
+                passInput.type = "text";
+                passIcon.innerText = "visibility_off";
+            } else {
+                passInput.type = "password";
+                passIcon.innerText = "visibility";
+            }
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const mobile = document.getElementById('mobile').value;
+            if (mobile.length !== 10) {
+                alert("Please enter a valid 10-digit mobile number.");
+                return;
+            }
+            
+            // Redirect to dashboard (index.html)
+            window.location.href = 'index.html';
+        }
+
+        // Load saved language
+        window.onload = () => {
+            const savedLang = localStorage.getItem('niramaya_lang') || 'en';
+            document.getElementById('langSelect').value = savedLang;
+            changeLanguage(savedLang);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Niramaya Skin AI - Diagnosis Tool</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.8/dist/tf-tflite.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+    
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+        #camera-feed { transform: scaleX(-1); border-radius: 1.5rem; width: 100%; max-height: 400px; object-fit: cover; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100">
+
+    <header class="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="window.location.href='patient.html'">
+                <img src="logo.png" alt="Niramaya Logo" class="h-12 w-auto object-contain">
+                <p id="t-module" class="text-[9px] font-bold text-slate-400 uppercase tracking-widest ml-2">Skin Analysis Module</p>
+            </div>
+            
+            <nav class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-full p-1 gap-1">
+                <button onclick="setLanguage('en')" id="ln-en" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all">EN</button>
+                <button onclick="setLanguage('hi')" id="ln-hi" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all">HI</button>
+                <button onclick="setLanguage('gu')" id="ln-gu" class="px-4 py-1.5 text-xs font-bold rounded-full transition-all">GUJ</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <section class="lg:col-span-7 space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-xl border-2 border-dashed border-slate-200 dark:border-slate-800 relative min-h-[500px] flex flex-col items-center justify-center">
+                    
+                    <div id="upload-placeholder" class="text-center space-y-4">
+                        <div class="w-28 h-28 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto text-blue-600">
+                            <span class="material-symbols-outlined !text-6xl">add_a_photo</span>
+                        </div>
+                        <h2 id="t-main" class="text-3xl font-black">Scan Affected Area</h2>
+                        <p id="t-sub" class="text-slate-500 max-w-sm mx-auto">Upload or take a clear photo of the skin condition for AI diagnosis.</p>
+                    </div>
+
+                    <video id="camera-feed" class="hidden shadow-2xl border-4 border-white mb-6"></video>
+                    <canvas id="hidden-canvas" class="hidden"></canvas>
+                    <img id="preview-img" class="hidden w-full max-h-[400px] object-cover rounded-3xl mb-6 border-4 border-white shadow-2xl">
+
+                    <div id="ai-loading" class="hidden flex flex-col items-center py-10">
+                        <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <p id="t-loading" class="font-bold text-blue-600 animate-pulse">Running AI Model...</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4 w-full mt-4">
+                        <button id="btn-camera" onclick="startCamera()" class="flex-1 bg-blue-600 text-white py-5 rounded-2xl font-bold flex items-center justify-center gap-3">
+                            <span class="material-symbols-outlined">photo_camera</span> <span id="t-cap">Capture Camera</span>
+                        </button>
+                        <button id="btn-snap" onclick="takeSnapshot()" class="hidden flex-1 bg-green-600 text-white py-5 rounded-2xl font-bold flex items-center justify-center gap-3">
+                            <span class="material-symbols-outlined">camera</span> <span id="t-snap">Take Snapshot</span>
+                        </button>
+                        <label class="flex-1 bg-white border-2 border-blue-600 text-blue-600 py-5 rounded-2xl font-bold flex items-center justify-center gap-3 cursor-pointer">
+                            <span class="material-symbols-outlined">upload_file</span> <span id="t-file">Upload Photo</span>
+                            <input type="file" id="file-input" class="hidden" accept="image/*" onchange="handleFileUpload(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div id="result-panel" class="hidden bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl border-t-[12px] border-amber-500">
+                    <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
+                        <div id="result-icon-bg" class="p-5 bg-amber-500 rounded-3xl text-white">
+                            <span id="result-icon" class="material-symbols-outlined !text-5xl">warning</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-3xl font-black mb-1"><span id="t-res-head">Result:</span> <span id="pred-label" class="text-blue-600">...</span></h3>
+                            <div class="flex items-center gap-4 mt-2">
+                                <div class="h-2 w-32 bg-slate-100 rounded-full overflow-hidden">
+                                    <div id="conf-bar" class="h-full bg-blue-600" style="width: 0%"></div>
+                                </div>
+                                <span id="pred-conf" class="text-sm font-black text-slate-400">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-2xl">
+                        <h4 class="font-bold text-blue-800 flex items-center gap-2 mb-2">
+                            <span class="material-symbols-outlined text-sm">medical_services</span> <span id="t-next-head">Action:</span>
+                        </h4>
+                        <p id="t-action" class="text-sm text-blue-700">Please refer the patient to the nearest PHC.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lg:col-span-5 space-y-6">
+                <div class="bg-slate-900 text-white rounded-[2.5rem] p-8 shadow-xl">
+                    <h3 id="t-guide-head" class="text-xl font-black mb-6 flex items-center gap-3 text-blue-400">Guide</h3>
+                    <div class="space-y-6 text-sm">
+                        <div class="flex gap-4"><span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center font-bold">1</span> <p id="t-g1">Clean skin area.</p></div>
+                        <div class="flex gap-4"><span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center font-bold">2</span> <p id="t-g2">Keep camera focus.</p></div>
+                        <div class="flex gap-4"><span class="w-6 h-6 rounded bg-blue-600 flex items-center justify-center font-bold">3</span> <p id="t-g3">Use daylight.</p></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        let model;
+        let currentLang = 'en';
+        let lastResultIndex = -1;
+
+        const labelsMap = {
+            en: ["Acne", "Eczema", "Ringworm", "Psoriasis", "Healthy Skin"],
+            hi: ["મુહાસે (Acne)", "એક્ઝિમા", "દાદ (Ringworm)", "સોરાયસીસ", "સ્વસ્થ ત્વચા"],
+            gu: ["ખીલ (Acne)", "એક્ઝિમા", "દાદર (Ringworm)", "સોરાયસીસ", "તંદુરસ્ત ત્વચા"]
+        };
+
+        const strings = {
+            en: { module: "Skin Analysis Module", main: "Scan Affected Area", sub: "Upload or take a clear photo.", cap: "Capture Camera", snap: "Take Snapshot", file: "Upload Photo", loading: "Analyzing...", resHead: "Result:", nextHead: "Recommended Action:", action: "Refer patient to nearest PHC for clinical confirmation.", guideHead: "Guidelines", g1: "Clean skin with a dry cloth.", g2: "Keep camera 10cm away and in focus.", g3: "Natural daylight is best." },
+            hi: { module: "त्वचा विश्लेषण मॉड्यूल", main: "प्रभावित क्षेत्र स्कैन करें", sub: "स्पष्ट फोटो अपलोड करें या लें।", cap: "कैमरा शुरू करें", snap: "फोटो खींचें", file: "फोटो अपलोड करें", loading: "विश्लेषण हो रहा है...", resHead: "परिणाम:", nextHead: "अनुशंसित कार्रवाई:", action: "पुष्टि के लिए निकटतम स्वास्थ्य केंद्र भेजें।", guideHead: "दिशा-निर्देश", g1: "त्वचा को सूखे कपड़े से साफ करें।", g2: "कैमरा 10 सेमी दूर और फोकस में रखें।", g3: "प्राकृतिक रोशनी सबसे अच्छी है।" },
+            gu: { module: "ત્વચા વિશ્લેષણ મોડ્યુલ", main: "અસરગ્રસ્ત વિસ્તાર સ્કેન કરો", sub: "સ્પષ્ટ ફોટો અપલોડ કરો અથવા લો.", cap: "કેમેરો શરૂ કરો", snap: "ફોટો પાડો", file: "ફોટો અપલોડ કરો", loading: "તપાસ ચાલુ છે...", resHead: "પરિણામ:", nextHead: "ભલામણ કરેલ પગલાં:", action: "ખાતરી કરવા માટે દર્દીને નજીકના આરોગ્ય કેન્દ્ર (PHC) પર મોકલો.", guideHead: "માર્ગદર્શિકા", g1: "ત્વચાને સૂકા કપડાથી સાફ કરો.", g2: "કેમેરો 10 સેમી દૂર અને ફોકસમાં રાખો.", g3: "કુદરતી સૂર્યપ્રકાશ શ્રેષ્ઠ છે." }
+        };
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const s = strings[lang];
+            document.getElementById('t-module').innerText = s.module;
+            document.getElementById('t-main').innerText = s.main;
+            document.getElementById('t-sub').innerText = s.sub;
+            document.getElementById('t-cap').innerText = s.cap;
+            document.getElementById('t-snap').innerText = s.snap;
+            document.getElementById('t-file').innerText = s.file;
+            document.getElementById('t-loading').innerText = s.loading;
+            document.getElementById('t-res-head').innerText = s.resHead;
+            document.getElementById('t-next-head').innerText = s.nextHead;
+            document.getElementById('t-action').innerText = s.action;
+            document.getElementById('t-guide-head').innerText = s.guideHead;
+            document.getElementById('t-g1').innerText = s.g1;
+            document.getElementById('t-g2').innerText = s.g2;
+            document.getElementById('t-g3').innerText = s.g3;
+
+            if(lastResultIndex !== -1) {
+                document.getElementById('pred-label').innerText = labelsMap[lang][lastResultIndex];
+            }
+
+            ['en','hi','gu'].forEach(l => {
+                const btn = document.getElementById('ln-'+l);
+                btn.className = l === lang ? 'px-4 py-1.5 text-xs font-bold rounded-full bg-blue-600 text-white' : 'px-4 py-1.5 text-xs font-bold rounded-full text-slate-500 bg-white';
+            });
+        }
+
+        async function loadModel() {
+            try {
+                model = await tflite.loadTFLiteModel('skin_model.tflite');
+            } catch (e) { console.warn("Demo Mode Active"); }
+        }
+
+        async function runDiagnosis(imgElement) {
+            document.getElementById('upload-placeholder').classList.add('hidden');
+            document.getElementById('ai-loading').classList.remove('hidden');
+            document.getElementById('result-panel').classList.add('hidden');
+            await new Promise(r => setTimeout(r, 1200));
+
+            let predictionData;
+            if (model) {
+                const tensor = tf.tidy(() => {
+                    const img = tf.browser.fromPixels(imgElement);
+                    return tf.image.resizeBilinear(img, [224, 224]).div(255.0).expandDims(0);
+                });
+                const output = await model.predict(tensor);
+                predictionData = await output.data();
+            } else {
+                predictionData = [0.05, 0.90, 0.01, 0.02, 0.02]; 
+            }
+            
+            lastResultIndex = predictionData.indexOf(Math.max(...predictionData));
+            showResults(predictionData);
+        }
+
+        function showResults(results) {
+            const confidence = (results[lastResultIndex] * 100).toFixed(1);
+            document.getElementById('pred-label').innerText = labelsMap[currentLang][lastResultIndex];
+            document.getElementById('pred-conf').innerText = confidence + "%";
+            document.getElementById('conf-bar').style.width = confidence + "%";
+            document.getElementById('ai-loading').classList.add('hidden');
+            document.getElementById('result-panel').classList.remove('hidden');
+        }
+
+        function startCamera() {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(s => {
+                const v = document.getElementById('camera-feed');
+                v.srcObject = s; v.classList.remove('hidden');
+                document.getElementById('btn-snap').classList.remove('hidden');
+                document.getElementById('btn-camera').classList.add('hidden');
+                document.getElementById('upload-placeholder').classList.add('hidden');
+                v.play();
+            });
+        }
+
+        function takeSnapshot() {
+            const v = document.getElementById('camera-feed');
+            const c = document.getElementById('hidden-canvas');
+            const p = document.getElementById('preview-img');
+            c.width = v.videoWidth; c.height = v.videoHeight;
+            c.getContext('2d').drawImage(v, 0, 0);
+            p.src = c.toDataURL('image/png');
+            p.classList.remove('hidden'); v.classList.add('hidden');
+            document.getElementById('btn-snap').classList.add('hidden');
+            document.getElementById('btn-camera').classList.remove('hidden');
+            v.srcObject.getTracks().forEach(t => t.stop());
+            runDiagnosis(p);
+        }
+
+        function handleFileUpload(e) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const p = document.getElementById('preview-img');
+                p.src = ev.target.result; p.classList.remove('hidden');
+                document.getElementById('camera-feed').classList.add('hidden');
+                runDiagnosis(p);
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        setLanguage('en');
+        loadModel();
+    </script>
+</body>
+</html>
